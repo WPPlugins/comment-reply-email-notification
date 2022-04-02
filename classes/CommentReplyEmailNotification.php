@@ -3,13 +3,15 @@ namespace CommentReplyEmailNotification;
 
 class CommentReplyEmailNotification
 {
-    const CREN_VERSION = '1.42.0';
+    const CREN_VERSION = '1.20.0';
 
     /**
      * Constructor
      */
     public function __construct()
     {
+        load_plugin_textdomain('comment-reply-email-notification', false, 'comment-reply-email-notification/languages/');
+
         /* Initialize backend stuff */
         add_action('admin_menu', [$this, 'addAdminMenu']);
         add_action('admin_init', [$this, 'settingsInit']);
@@ -19,14 +21,9 @@ class CommentReplyEmailNotification
         add_action('wp_set_comment_status', [$this, 'commentStatusUpdate'], 99, 2);
         add_filter('preprocess_comment', [$this, 'verifyCommentMetaData']);
         add_filter('comment_form_default_fields', [$this, 'commentFields']);
-        if (
-                !function_exists('wp_get_wp_version') ||
-                (function_exists('wp_get_wp_version') && wp_get_wp_version() < '6.9')
-        ) {
-            add_filter('comment_form_submit_field', [$this, 'commentFieldsSubmit']);
-        }
+        add_filter('comment_form_submit_field', [$this, 'commentFieldsLoggedIn']);
         add_action('comment_post', [$this, 'persistSubscriptionOptIn']);
-        add_action('init', [$this, 'init']);
+        add_action('init', [$this, 'unsubscribeRoute']);
     }
 
     /**
@@ -48,8 +45,10 @@ class CommentReplyEmailNotification
             __('Comment subscriptions', 'comment-reply-email-notification'),
             'manage_options',
             'comment_reply_email_notification_subscriptions',
-            [$this, 'outputAdminSubscriptionsPage']
+            [$this, 'outputAdminSubscriptionsPage'],
+            'dashicons-admin-comments'
         );
+
     }
 
     /**
@@ -156,25 +155,7 @@ class CommentReplyEmailNotification
                     </tr>
                     <tr>
                         <th scope="row"><?php echo __('Privacy Policy URL', 'comment-reply-email-notification'); ?></th>
-                        <td><input type="text" class="regular-text" name="cren_settings[cren_privacy_policy_url]" value="<?php echo esc_html($this->getSetting('cren_privacy_policy_url', '')); ?>"></td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><?php echo __('From address for e-mails', 'comment-reply-email-notification'); ?></th>
-                        <td>
-                            <input type="text" class="regular-text" name="cren_settings[cren_from]" value="<?php echo esc_html($this->getSetting('cren_from', '')); ?>">
-                            <p class="description"><?php echo __('leave empty for default sender', 'comment-reply-email-notification') ?>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><?php echo __('Subject for e-mails', 'comment-reply-email-notification'); ?></th>
-                        <td>
-                            <label><input type="radio" name="cren_settings[cren_subject_type]" value="1"<?php if($this->getSubjectType() === 1) echo ' checked="checked"'; ?>/> <?php echo sprintf('[%s] - %s', __('Name of the website', 'comment-reply-email-notification'), __('New reply to your comment', 'comment-reply-email-notification')); ?></label><br>
-                            <label><input type="radio" name="cren_settings[cren_subject_type]" value="2"<?php if($this->getSubjectType() === 2) echo ' checked="checked"'; ?>/> <?php echo __('Custom text', 'comment-reply-email-notification'); ?></label><br>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><?php echo __('Custom text for e-mail subject', 'comment-reply-email-notification'); ?></th>
-                        <td><input type="text" class="regular-text" name="cren_settings[cren_custom_subject_text]" value="<?php echo esc_html($this->getSetting('cren_custom_subject_text', '')); ?>" placeholder="<?php echo __('New reply to your comment', 'comment-reply-email-notification') ?>"></td>
+                        <td><input type="text" class="regular-text" name="cren_settings[cren_privacy_policy_url]" value="<?php echo htmlspecialchars($this->getSetting('cren_privacy_policy_url', '')); ?>"></td>
                     </tr>
                 </table>
 
@@ -245,25 +226,12 @@ class CommentReplyEmailNotification
             require $this->getNotificationTemplatePath();
             $body = ob_get_clean();
 
-            if ($this->getSubjectType() === 1) {
-				$title = html_entity_decode(get_option('blogname'), ENT_QUOTES) . ' - ' . __('New reply to your comment', 'comment-reply-email-notification');
-			} else {
-                $title = $this->getSetting('cren_custom_subject_text', __('New reply to your comment', 'comment-reply-email-notification'));
-			}
+            $title = html_entity_decode(get_option('blogname'), ENT_QUOTES) . ' - ' . __('New reply to your comment', 'comment-reply-email-notification', $body);
 
             add_filter('wp_mail_content_type', [$this, 'mailContentTypeFilter']);
-            $from = $this->getSetting('cren_from', '');
-            if ('' !== $from) {
-                add_filter('wp_mail_from', [$this, 'mailFromFilter']);
-            }
             wp_mail($email, $title, $body);
             remove_filter('wp_mail_content_type', [$this, 'mailContentTypeFilter']);
-            if ('' !== $from) {
-                remove_filter('wp_mail_from', [$this, 'mailFromFilter']);
-            }
         }
-
-        return true;
     }
 
     /**
@@ -281,7 +249,7 @@ class CommentReplyEmailNotification
             return $customTemplate;
         }
 
-        return __DIR__ . '/../templates/cren/notification.php';
+        return __DIR__ . '/templates/cren/notification.php';
     }
 
     /**
@@ -296,20 +264,9 @@ class CommentReplyEmailNotification
     }
 
     /**
-     * Filter that changes the from address when sending e-mails.
-     *
-     * @param  string $contentType The content type
-     * @return string
-     */
-    function mailFromFilter($contentType)
-    {
-        return $this->getSetting('cren_from', '');
-    }
-
-    /**
      * Generates the unsubscribe link for a comment/user.
      *
-     * @param  mixed $comment The comment
+     * @param  StdClass $comment The comment object
      * @return string
      */
     function getUnsubscribeLink($comment)
@@ -338,15 +295,14 @@ class CommentReplyEmailNotification
     }
 
     /**
-     * Intialize plugin and process unsubscribe if requested.
+     * Processes the unsubscribe request.
      *
      * @return void
      */
-    function init()
+    function unsubscribeRoute()
     {
-        load_plugin_textdomain('comment-reply-email-notification', false, 'comment-reply-email-notification/languages/');
-
         $requestUri = $_SERVER['REQUEST_URI'];
+
         if (preg_match('/cren\/unsubscribe/', $requestUri)) {
             $commentId = filter_input(INPUT_GET, 'comment', FILTER_SANITIZE_NUMBER_INT);
             $comment   = get_comment($commentId);
@@ -356,7 +312,7 @@ class CommentReplyEmailNotification
                 exit;
             }
 
-            $userKey = htmlspecialchars($_GET['key']);
+            $userKey = filter_input(INPUT_GET, 'key', FILTER_SANITIZE_STRING);
             $realKey = $this->secretKey($commentId);
 
             if ($userKey != $realKey) {
@@ -404,9 +360,8 @@ class CommentReplyEmailNotification
         $label = apply_filters('cren_comment_checkbox_label', __('Notify me via e-mail if anyone answers my comment.' , 'comment-reply-email-notification'));
         $checked = $this->getDefaultChecked() ? 'checked' : '';
 
-        $subscribeToCommentsHtml = '<p class="comment-form-comment-subscribe"><label for="cren_subscribe_to_comment"><input id="cren_subscribe_to_comment" name="cren_subscribe_to_comment" type="checkbox" value="on" ' . $checked . '>' . $label . '</label></p>';
-
-        $fields['cren_subscribe_to_comment'] = apply_filters( 'cren_comment_subscribe_html', $subscribeToCommentsHtml, $label, $this->getDefaultChecked() );
+        $fields['cren_subscribe_to_comment'] = '<p class="comment-form-comment-subscribe">'.
+            '<label for="cren_subscribe_to_comment"><input id="cren_subscribe_to_comment" name="cren_subscribe_to_comment" type="checkbox" value="on" ' . $checked . '>' . $label . '</label></p>';
 
         if ($this->getDisplayGdprNotice()) {
             $fields['cren_gdpr'] = $this->renderGdprNotice();
@@ -424,7 +379,7 @@ class CommentReplyEmailNotification
      * @param  string $submitField
      * @return string
      */
-    function commentFieldsSubmit($submitField)
+    function commentFieldsLoggedIn($submitField)
     {
         $checkbox = '';
 
@@ -432,9 +387,7 @@ class CommentReplyEmailNotification
             $label   = apply_filters('cren_comment_checkbox_label', __('Notify me via e-mail if anyone answers my comment.' , 'comment-reply-email-notification'));
             $checked = $this->getDefaultChecked() ? 'checked' : '';
 
-            $subscribeToCommentsHtml = '<p class="comment-form-comment-subscribe"><label for="cren_subscribe_to_comment"><input id="cren_subscribe_to_comment" name="cren_subscribe_to_comment" type="checkbox" value="on" ' . $checked . '>' . $label . '</label></p>';
-
-            $checkbox = apply_filters( 'cren_comment_subscribe_html', $subscribeToCommentsHtml, $label, $this->getDefaultChecked() );
+            $checkbox = '<p class="comment-form-comment-subscribe"><label for="cren_subscribe_to_comment"><input id="cren_subscribe_to_comment" name="cren_subscribe_to_comment" type="checkbox" value="on"  ' . $checked . '>' . $label . '</label></p>';
 
             if ($this->getDisplayGdprNotice()) {
                 $checkbox .= $this->renderGdprNotice();
@@ -492,16 +445,6 @@ class CommentReplyEmailNotification
         return $this->getSetting('cren_privacy_policy_url', '');
     }
 
-	/**
-	 * Returns the type of subject text to be used for the e-mail
-     *
-     * @return int
-	 */
-    function getSubjectType()
-	{
-		return (int)$this->getSetting('cren_subject_type', 1);
-	}
-
     /**
      * Renders the GDPR checkbox.
      *
@@ -517,14 +460,7 @@ class CommentReplyEmailNotification
         $privacyPolicyUrl = $this->getPrivacyPolicyUrl();
         $privacyPolicy    = "<a target='_blank' href='{$privacyPolicyUrl}'>(" . __('Privacy Policy', 'comment-reply-email-notification') . ")</a>";
 
-        $finalGdprHtml = '<p class="comment-form-comment-subscribe"><label for="cren_gdpr"><input id="cren_gdpr" name="cren_gdpr" type="checkbox" value="yes" required="required">' . $label . ' ' . $privacyPolicy . ' <span class="required">*</span></label></p>';
-
-        return apply_filters(
-            'cren_gdpr_checkbox_html',
-            $finalGdprHtml,
-            $label,
-            $privacyPolicyUrl
-        );
+        return '<p class="comment-form-comment-subscribe"><label for="cren_gdpr"><input id="cren_gdpr" name="cren_gdpr" type="checkbox" value="yes" required="required">' . $label . ' ' . $privacyPolicy . ' <span class="required">*</span></label></p>';
     }
 
     /**
@@ -561,7 +497,7 @@ class CommentReplyEmailNotification
     {
         if ($this->getDisplayGdprNotice() && !is_admin()) {
             if (!isset($_POST['cren_gdpr'])) {
-                wp_die(__('Error: you must agree with the terms to send a comment. Hit the back button on your web browser and resubmit your comment if you agree with the terms.', 'comment-reply-email-notification'));
+                wp_die(__('Error: you must agree with the terms to send a comment. Hit the back button on your web browser and resubmit your comment if you agree with the terms.'));
             }
         }
 

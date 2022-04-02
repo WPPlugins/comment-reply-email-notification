@@ -2,13 +2,11 @@
 Contributors: awelzel, guhemama
 Tags: comment, email, reply, notification
 Requires at least: 4.4.0
-Tested up to: 7.2
-Stable tag: 1.42.0
+Tested up to: 5.9
+Stable tag: 1.20.0
 Donate link: https://paypal.me/ArnoWelzel
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
-
-This plugin allows visitors to subscribe to get answers to their comments via e-mail.
 
 == Description ==
 
@@ -25,10 +23,6 @@ How to install the plugin:
 == Warning ==
 
 This plugin uses the "wp_insert_comment" hook, therefore, everytime a comment is created, a notification is likely to be sent. If you are importing comments into your blog, it's a good idea to disable this plugin.
-
-== Sending e-mails does not work? ==
-
-The plugin uses the standard WordPress e-mail function. If you have problems getting e-mails sent, you might try using plugins like https://wordpress.org/plugins/wp-mail-smtp/ to improve sending e-mails from your site.
 
 == Customizing the layout of the checkboxes ==
 
@@ -56,110 +50,7 @@ The checkbox label can be changed with the `cren_comment_checkbox_label` filter.
 
 The GDPR checkbox label can be changed with the `cren_gdpr_checkbox_label` filter. This way you can update the text to your taste and keep the plugin updated.
 
-== Modifiying HTML output ==
-
-Using the filters `cren_gdpr_checkbox_html` and `cren_comment_subscribe_html` you can modify the HTML output of the checkboxes if needed.
-
-Example:
-
-`add_filter('cren_gdpr_checkbox_html', function(string $html_output, string $label_text, string $privacy_policy_url): string {
-    $html_output = '<div class="comment-form-gdpr-consent form-check mb-3"><input id="cren_gdpr" class="form-check-input" name="cren_gdpr" type="checkbox" value="yes" required checked><label for="cren_gdpr" class="form-check-label">' . $label_text . '<span class="text-danger fw-bold">*</span> (<a href="' . $privacy_policy_url . '" title="Privacy Policy" target="_blank" rel="internal">Privacy Policy</a>)</label></div>';
-
-    return $html_output;
-}, 10, 3);
-
-add_filter('cren_comment_subscribe_html', function(string $html_output, string $label_text, bool $checked_default): string {
-    $checked = $checked_default ? 'checked' : '';
-    $html_output = '<div class="comment-form-email-consent form-check mb-3"><input id="cren_subscribe_to_comment" class="form-check-input" name="cren_subscribe_to_comment" type="checkbox" value="on" ' . $checked . '><label for="cren_subscribe_to_comment" class="form-check-label">' . $label_text . '</label></div>';
-
-    return $html_output;
-}, 10, 3);`
-
 == Changelog ==
-
-= 1.42.0 =
-
-* Updated WordPress compatibility information.
-
-= 1.41.0 =
-
-* Updated WordPress compatibility information.
-
-= 1.40.0 =
-
-* Updated WordPress compatibility information.
-
-= 1.39.0 =
-
-* Fix compatibility issues with WordPress 6.6 or earlier.
-
-= 1.38.0 =
-
-* Fix double subscribe checkboxes when logged in for WordPress 6.9 or newer.
-
-= 1.37.0 =
-
-* Fixed PHP deprecation warning.
-
-= 1.35.0 =
-
-* Updated WordPress compatibility information.
-
-= 1.34.0 =
-
-* Updated WordPress compatibility information.
-
-= 1.33.0 =
-
-* Updated WordPress compatibility information.
-
-= 1.32.0 =
-
-* Updated WordPress compatibility information.
-
-= 1.31.0 =
-
-* Added option to set a custom from address for outgoing e-mails.
-
-= 1.30.0 =
-
-* Updated WordPress compatibility information.
-
-= 1.29.0 =
-
-* Changed loading of translations so the custom files provided by LOCO Translate also work.
-* Added option for custom e-mail subject for comment notifications.
-
-= 1.28.0 =
-
-* Added Farsi (Iran) translation (thanks to Mahdi for this contribution).
-
-= 1.27.0 =
-
-* Removed the option for comment approval as there is no real usecase for it and only causes confusion.
-
-= 1.26.0 =
-
-* Added option to send notification on comment approval (thanks to Saumya Majumder for this extension).
-* Added filters to modify HTML output (thanks to Saumya Majumder for this extension).
-* Added Japanese translation (thanks to Kaede Fujisaki for this).
-
-= 1.24.0 =
-
-* Update compatibility for WordPress 6.0
-
-= 1.23.0 =
-
-* Fixed a warning for wrong use of `add_submenu_page()`.
-
-= 1.22.0 =
-
-* Fixed a bug handling the template for the notification e-mail.
-
-= 1.21.0 =
-
-* Fixed sorting in subscription list.
-* Updated some translations.
 
 = 1.20.0 =
 
@@ -230,7 +121,7 @@ add_filter('cren_comment_subscribe_html', function(string $html_output, string $
 = 1.4.3 =
 
 * Updated Spanish translation
-* Added German translation
+* Added German translation (thanks to Nathanael Dalliard!)
 
 = 1.4.2 =
 
