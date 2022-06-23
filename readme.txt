@@ -3,7 +3,7 @@ Contributors: awelzel, guhemama
 Tags: comment, email, reply, notification
 Requires at least: 4.4.0
 Tested up to: 6.0
-Stable tag: 1.24.0
+Stable tag: 1.25.0
 Donate link: https://paypal.me/ArnoWelzel
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -55,6 +55,11 @@ The checkbox label can be changed with the `cren_comment_checkbox_label` filter.
 The GDPR checkbox label can be changed with the `cren_gdpr_checkbox_label` filter. This way you can update the text to your taste and keep the plugin updated.
 
 == Changelog ==
+
+= 1.25.0 =
+
+* Added option to send notification on comment approval (thanks to Saumya Majumder for this extension).
+* Added Japanese translation (thanks to Kaede Fujisaki for this).
 
 = 1.24.0 =
 
