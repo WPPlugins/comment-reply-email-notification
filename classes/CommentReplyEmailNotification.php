@@ -3,15 +3,13 @@ namespace CommentReplyEmailNotification;
 
 class CommentReplyEmailNotification
 {
-    const CREN_VERSION = '1.28.0';
+    const CREN_VERSION = '1.29.0';
 
     /**
      * Constructor
      */
     public function __construct()
     {
-        load_plugin_textdomain('comment-reply-email-notification', false, 'comment-reply-email-notification/languages/');
-
         /* Initialize backend stuff */
         add_action('admin_menu', [$this, 'addAdminMenu']);
         add_action('admin_init', [$this, 'settingsInit']);
@@ -23,7 +21,7 @@ class CommentReplyEmailNotification
         add_filter('comment_form_default_fields', [$this, 'commentFields']);
         add_filter('comment_form_submit_field', [$this, 'commentFieldsLoggedIn']);
         add_action('comment_post', [$this, 'persistSubscriptionOptIn']);
-        add_action('init', [$this, 'unsubscribeRoute']);
+        add_action('init', [$this, 'init']);
     }
 
     /**
@@ -293,14 +291,15 @@ class CommentReplyEmailNotification
     }
 
     /**
-     * Processes the unsubscribe request.
+     * Intialize plugin and process unsubscribe if requested.
      *
      * @return void
      */
-    function unsubscribeRoute()
+    function init()
     {
-        $requestUri = $_SERVER['REQUEST_URI'];
+        load_plugin_textdomain('comment-reply-email-notification', false, 'comment-reply-email-notification/languages/');
 
+        $requestUri = $_SERVER['REQUEST_URI'];
         if (preg_match('/cren\/unsubscribe/', $requestUri)) {
             $commentId = filter_input(INPUT_GET, 'comment', FILTER_SANITIZE_NUMBER_INT);
             $comment   = get_comment($commentId);
