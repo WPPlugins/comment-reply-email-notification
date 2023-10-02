@@ -3,7 +3,7 @@ namespace CommentReplyEmailNotification;
 
 class CommentReplyEmailNotification
 {
-    const CREN_VERSION = '1.30.0';
+    const CREN_VERSION = '1.31.0';
 
     /**
      * Constructor
@@ -154,6 +154,13 @@ class CommentReplyEmailNotification
                         <td><input type="text" class="regular-text" name="cren_settings[cren_privacy_policy_url]" value="<?php echo esc_html($this->getSetting('cren_privacy_policy_url', '')); ?>"></td>
                     </tr>
                     <tr>
+                        <th scope="row"><?php echo __('From address for e-mails', 'comment-reply-email-notification'); ?></th>
+                        <td>
+                            <input type="text" class="regular-text" name="cren_settings[cren_from]" value="<?php echo esc_html($this->getSetting('cren_from', '')); ?>">
+                            <p class="description"><?php echo __('leave empty for default sender', 'comment-reply-email-notification') ?>
+                        </td>
+                    </tr>
+                    <tr>
                         <th scope="row"><?php echo __('Subject for e-mails', 'comment-reply-email-notification'); ?></th>
                         <td>
                             <label><input type="radio" name="cren_settings[cren_subject_type]" value="1"<?php if($this->getSubjectType() === 1) echo ' checked="checked"'; ?>/> <?php echo sprintf('[%s] - %s', __('Name of the website', 'comment-reply-email-notification'), __('New reply to your comment', 'comment-reply-email-notification')); ?></label><br>
@@ -240,8 +247,15 @@ class CommentReplyEmailNotification
 			}
 
             add_filter('wp_mail_content_type', [$this, 'mailContentTypeFilter']);
+            $from = $this->getSetting('cren_from', '');
+            if ('' !== $from) {
+                add_filter('wp_mail_from', [$this, 'mailFromFilter']);
+            }
             wp_mail($email, $title, $body);
             remove_filter('wp_mail_content_type', [$this, 'mailContentTypeFilter']);
+            if ('' !== $from) {
+                remove_filter('wp_mail_from', [$this, 'mailFromFilter']);
+            }
         }
     }
 
@@ -272,6 +286,17 @@ class CommentReplyEmailNotification
     function mailContentTypeFilter($contentType)
     {
         return 'text/html';
+    }
+
+    /**
+     * Filter that changes the from address when sending e-mails.
+     *
+     * @param  string $contentType The content type
+     * @return string
+     */
+    function mailFromFilter($contentType)
+    {
+        return $this->getSetting('cren_from', '');
     }
 
     /**
