@@ -3,7 +3,7 @@ namespace CommentReplyEmailNotification;
 
 class CommentReplyEmailNotification
 {
-    const CREN_VERSION = '1.40.0';
+    const CREN_VERSION = '1.42.0';
 
     /**
      * Constructor
@@ -262,6 +262,8 @@ class CommentReplyEmailNotification
                 remove_filter('wp_mail_from', [$this, 'mailFromFilter']);
             }
         }
+
+        return true;
     }
 
     /**
@@ -307,7 +309,7 @@ class CommentReplyEmailNotification
     /**
      * Generates the unsubscribe link for a comment/user.
      *
-     * @param  StdClass $comment The comment object
+     * @param  mixed $comment The comment
      * @return string
      */
     function getUnsubscribeLink($comment)
